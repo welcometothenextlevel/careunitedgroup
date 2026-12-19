@@ -34,8 +34,9 @@ PHONE2 = "0411 394 111"
 PHONE2_TEL = "+61411394111"
 EMAIL = "cug.ndis@gmail.com"
 WA_URL = "https://wa.me/61440127111?text=Hi%2C%20I%27d%20like%20to%20ask%20about%20your%20NDIS%20support%20services"
+SMS_URL = "sms:+61440127111"
 NDIS_REG_URL = "https://www.ndiscommission.gov.au/provider-registration/care-united-group-pty-ltd"
-FORM_ACTION = "https://formspree.io/f/YOUR_FORM_ID"
+BUSINESS_ID = SITE + "#business"
 
 # key, anchor, name, icon, image, image alt, short copy
 SERVICES = [
@@ -96,6 +97,7 @@ _I = {
     "wheelchair": '<circle cx="11" cy="4.6" r="1.8"/><path d="M11 7.5v6h5.2l2.3 5"/><path d="M11 10h4.5"/><path d="M8.2 10.6a5.6 5.6 0 1 0 6.9 7.6"/>',
     "calendar": '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     "shop": '<path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+    "sms": '<path d="M5 6.5h14a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 19 16.5h-5.2L9 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V8A1.5 1.5 0 0 1 5 6.5z"/>',
 }
 
 
@@ -171,18 +173,39 @@ def img(name, alt, sizes, eager=False):
 
 
 # ------------------------------------------------------------------ schema
-def schema():
-    data = {
-        "@context": "https://schema.org",
+PAGE_CRUMBS = {
+    "": "Home",
+    "services": "Services",
+    "about": "About",
+    "contact": "Contact",
+}
+
+SERVICE_SCHEMA = [
+    (s[1], s[2], s[6]) for s in SERVICES
+] + [(
+    "transport",
+    TRANSPORT_LABEL,
+    "We have our own wheelchair-accessible van, so getting to appointments, outings and community activities is simpler and safer.",
+)]
+
+
+def business_schema():
+    return {
         "@type": "LocalBusiness",
+        "@id": BUSINESS_ID,
         "name": LEGAL,
         "alternateName": BUSINESS,
         "description": "Registered NDIS provider in Auburn, NSW. Health assistance, home care, support with daily personal activities, community participation and transport in a wheelchair-accessible van, across Sydney.",
-        "taxID": f"ABN {ABN}",
+        "taxID": ABN,
         "telephone": PHONE1_TEL,
         "email": EMAIL,
-        "address": {"@type": "PostalAddress", "addressLocality": SUBURB,
-                    "addressRegion": STATE, "addressCountry": "AU"},
+        "address": {
+            "@type": "PostalAddress",
+            "addressLocality": SUBURB,
+            "addressRegion": STATE,
+            "postalCode": POSTCODE,
+            "addressCountry": "AU",
+        },
         "areaServed": {"@type": "City", "name": "Sydney"},
         "contactPoint": [
             {"@type": "ContactPoint", "telephone": PHONE1_TEL, "contactType": "customer service", "areaServed": "AU", "availableLanguage": "English"},
@@ -192,16 +215,102 @@ def schema():
             {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "09:00", "closes": "19:00"},
             {"@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "09:00", "closes": "17:00"},
         ],
-        "hasCredential": {"@type": "EducationalOccupationalCredential", "name": "Registered NDIS provider",
-                          "recognizedBy": {"@type": "GovernmentOrganization", "name": "NDIS Quality and Safeguards Commission"},
-                          "url": NDIS_REG_URL},
+        "hasCredential": {
+            "@type": "EducationalOccupationalCredential",
+            "name": "Registered NDIS provider",
+            "recognizedBy": {"@type": "GovernmentOrganization", "name": "NDIS Quality and Safeguards Commission"},
+            "url": NDIS_REG_URL,
+        },
         "makesOffer": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": s[2]}} for s in SERVICES]
                       + [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": TRANSPORT_LABEL}}],
+        "sameAs": [NDIS_REG_URL],
+        "url": SITE,
+        "image": SITE + "images/og-image.jpg",
+        "logo": SITE + "images/logo-badge-320.webp",
     }
-    data["url"] = SITE
-    data["image"] = SITE + "images/og-image.jpg"
-    data["logo"] = SITE + "images/logo-badge-320.webp"
-    return ('  <script type="application/ld+json">\n' + json.dumps(data, indent=2) + "\n  </script>")
+
+
+def breadcrumb_schema(path):
+    page_url = SITE + path
+    crumb_id = (SITE if path == "" else page_url) + "#breadcrumb"
+    items = [{
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": SITE,
+    }]
+    if path:
+        items.append({
+            "@type": "ListItem",
+            "position": 2,
+            "name": PAGE_CRUMBS[path],
+            "item": page_url,
+        })
+    return {
+        "@type": "BreadcrumbList",
+        "@id": crumb_id,
+        "itemListElement": items,
+    }
+
+
+def page_schema(path, title, desc):
+    page_url = SITE + path
+    crumb_id = page_url + "#breadcrumb" if path else SITE + "#breadcrumb"
+    if path == "about":
+        page_type = "AboutPage"
+    elif path == "contact":
+        page_type = "ContactPage"
+    else:
+        page_type = "WebPage"
+    return {
+        "@type": page_type,
+        "@id": (page_url if path else SITE) + "#webpage",
+        "url": page_url if path else SITE,
+        "name": title,
+        "description": desc,
+        "inLanguage": "en-AU",
+        "isPartOf": {"@id": SITE + "#website"},
+        "about": {"@id": BUSINESS_ID},
+        "breadcrumb": {"@id": crumb_id},
+    }
+
+
+def website_schema():
+    return {
+        "@type": "WebSite",
+        "@id": SITE + "#website",
+        "url": SITE,
+        "name": LEGAL,
+        "inLanguage": "en-AU",
+        "publisher": {"@id": BUSINESS_ID},
+    }
+
+
+def service_schemas():
+    nodes = []
+    for anchor, name, description in SERVICE_SCHEMA:
+        nodes.append({
+            "@type": "Service",
+            "@id": SITE + "services#" + anchor,
+            "name": name,
+            "description": description,
+            "url": SITE + "services#" + anchor,
+            "provider": {"@id": BUSINESS_ID},
+            "areaServed": {"@type": "City", "name": "Sydney"},
+            "serviceType": name,
+        })
+    return nodes
+
+
+def schema(path=None, title=None, desc=None):
+    graph = [business_schema(), website_schema()]
+    if path is not None:
+        graph.append(breadcrumb_schema(path))
+        graph.append(page_schema(path, title, desc))
+        if path == "services":
+            graph.extend(service_schemas())
+    data = {"@context": "https://schema.org", "@graph": graph}
+    return ('  <script type="application/ld+json">\n' + json.dumps(data, indent=2, ensure_ascii=False) + "\n  </script>")
 
 
 # ------------------------------------------------------------------ shell
@@ -239,7 +348,7 @@ def head(title, desc, extra="", path=None):
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&amp;family=Figtree:wght@400..700&amp;family=Newsreader:opsz,wght@6..72,400..600&amp;display=swap">
   <link rel="stylesheet" href="css/style.css">
   <script>document.documentElement.className += " js";</script>
-  {schema()}
+  {schema(path, title, desc)}
 </head>
 """
 
@@ -412,15 +521,16 @@ def quote_form(fid, full):
     return f'''
           <div class="form-head">
             <{hx} id="{fid}-title">Request a quote</{hx}>
-            <p class="form-intro">{"Fill in as much as you can. It helps us understand what you need before we call." if full else "Just the basics for now. We'll call you to talk it through."}</p>
+            <p class="form-intro">{"Fill in as much as you can. We'll open WhatsApp or SMS with your enquiry ready to send." if full else "Just the basics for now. We'll open WhatsApp or SMS with your enquiry ready to send."}</p>
           </div>
-          <!-- TODO: replace YOUR_FORM_ID with the real Formspree form ID (create the form at formspree.io with {EMAIL} as the recipient). Until then the form shows the thank-you message but sends nothing. -->
-          <form id="{fid}" class="quote-form" action="{FORM_ACTION}" method="POST" novalidate data-quote-form aria-labelledby="{fid}-title">
+          <form id="{fid}" class="quote-form" action="{WA_URL}" method="get" novalidate data-quote-form aria-labelledby="{fid}-title">
             <div class="form-summary" tabindex="-1" role="alert">
               <h3>Please check a few things</h3>
               <ul></ul>
             </div>
-            <input type="hidden" name="_subject" value="New quote request from the website ({"full form" if full else "home page"})">
+            <noscript>
+              <p class="form-noscript">This form needs JavaScript to prepare your WhatsApp or SMS message. You can also <a href="{WA_URL}">message us on WhatsApp</a>, text <a href="{SMS_URL}">{PHONE1}</a>, or call <a href="tel:{PHONE1_TEL}">{PHONE1}</a>.</p>
+            </noscript>
             <div class="hp" aria-hidden="true">
               <label for="{fid}-gotcha">Leave this field empty</label>
               <input type="text" id="{fid}-gotcha" name="_gotcha" tabindex="-1" autocomplete="off">
@@ -471,16 +581,23 @@ def quote_form(fid, full):
               <p class="error-msg" id="{fid}-consent-error" aria-live="polite"></p>
             </div>
             <div class="form-actions">
-              <button class="btn btn--primary" type="submit"><span>Send my request</span> {ARROW}</button>
-              <p class="form-fine">Prefer to talk? Call <a href="tel:{PHONE1_TEL}">{PHONE1}</a>.</p>
+              <button class="btn btn--primary" type="submit"><span>Send via WhatsApp</span> {WA_SVG}</button>
+              <button class="btn btn--outline" type="button" data-sms-submit><span>Send via SMS</span> {icon("sms")}</button>
+              <p class="form-fine" id="{fid}-send-note">We'll open WhatsApp or your messages app with your enquiry filled in. Then tap send. Prefer to talk? Call <a href="tel:{PHONE1_TEL}">{PHONE1}</a>.</p>
             </div>
-            <p class="form-error-send" tabindex="-1" role="alert">Sorry, your request didn't send. Please try again, or call us on <a href="tel:{PHONE1_TEL}">{PHONE1}</a>.</p>
+            <p class="form-error-send" tabindex="-1" role="alert">Sorry, we couldn't open WhatsApp or SMS. Please use the links below, or call us on <a href="tel:{PHONE1_TEL}">{PHONE1}</a>.</p>
             </div>
           </form>
           <div class="form-success" tabindex="-1" role="status" aria-live="polite">
             <div class="tick">{icon("check")}</div>
-            <{hx}>Thank you, we've got your request</{hx}>
-            <p>We'll be in touch soon using the contact method you chose. If it's urgent, please call us on <a href="tel:{PHONE1_TEL}">{PHONE1}</a> or <a href="tel:{PHONE2_TEL}">{PHONE2}</a>.</p>
+            <{hx} data-success-title>WhatsApp should now be open</{hx}>
+            <p data-success-copy>Tap send in WhatsApp to deliver your enquiry. If nothing opened, use the fallback links below.</p>
+            <p class="form-fallback">
+              <a class="btn btn--primary" data-fallback-wa href="{WA_URL}" target="_blank" rel="noopener">Open WhatsApp{NEWTAB}</a>
+              <a class="btn btn--outline" data-fallback-sms href="{SMS_URL}">Send by SMS</a>
+            </p>
+            <p>If it's urgent, please call us on <a href="tel:{PHONE1_TEL}">{PHONE1}</a> or <a href="tel:{PHONE2_TEL}">{PHONE2}</a>.</p>
+            <p><button class="btn btn--outline" type="button" data-edit-enquiry>Edit my enquiry</button></p>
           </div>'''
 
 
@@ -569,7 +686,8 @@ def page_home():
       <div class="wrap">
         <div class="hero-copy">
           <a class="verified hero-in" href="{NDIS_REG_URL}" target="_blank" rel="noopener"><span class="dot">{icon("shield")}</span>Registered NDIS provider{NEWTAB}</a>
-          <h1 id="hero-title" class="hero-in d1">We're here for <span class="accent">every step</span> of your NDIS journey</h1>
+          <p class="hero-kicker hero-in d1">We're here for <span class="accent">every step</span> of your NDIS journey</p>
+          <h1 id="hero-title" class="hero-in d1">Registered NDIS Provider in Auburn, Supporting People Across Sydney</h1>
           <p class="lead hero-in d2">Care United Group is a registered NDIS provider based in Auburn. We support people with disability across Sydney, at home and in the community, with our own wheelchair-accessible van to help you get there.</p>
           <div class="cta-row hero-in d3">
             <a class="btn btn--primary" href="contact.html#quote-form">Request a quote {ARROW}</a>
@@ -761,7 +879,7 @@ def page_home():
       <div class="wrap quote-grid">
         <div class="sticky">
           <h2 id="quote-title">Ask us for a quote</h2>
-          <p>Tell us a little about the support you're looking for. We'll get back to you to talk it through, with no obligation.</p>
+          <p>Tell us a little about the support you're looking for. Send it on WhatsApp or SMS, and we'll get back to you to talk it through, with no obligation.</p>
           {contact_options()}
           <p style="margin-top:24px">Want to tell us more? Use the <a href="contact.html#quote-form">full quote form</a>.</p>
         </div>
@@ -772,8 +890,8 @@ def page_home():
     </section>
   </main>
 """
-    return (head("Registered NDIS Provider Sydney | Care United Group, Auburn",
-                 "Registered NDIS provider in Auburn supporting people across Sydney: health assistance, home care, daily personal activities, community participation and a wheelchair-accessible van.", path="")
+    return (head("Registered NDIS Provider Auburn Sydney | Care United Group",
+                 "Care United Group is a registered NDIS provider in Auburn supporting people across Sydney with home care, daily activities, community support and transport.", path="")
             + header("index.html") + body + footer())
 
 
@@ -922,8 +1040,8 @@ def page_services():
 {cta_card("Not sure which support you need?", "Tell us about your week and what you'd like help with. We'll suggest options that fit you.", "dandelion", "A young man in a wheelchair smiles as a friend blows a dandelion in a park", top=True)}
   </main>
 """
-    return (head("NDIS Home Care & Disability Support Services Sydney | Care United Group",
-                 "Health assistance, home care, daily personal activities, community participation and wheelchair-accessible transport from a registered NDIS provider in Auburn, Sydney.", path="services")
+    return (head("NDIS Disability Support Services Sydney | Care United Group",
+                 "NDIS health assistance, home care, daily personal activities, community participation and wheelchair-accessible transport across Sydney from Care United Group.", path="services")
             + header("services.html") + body + footer())
 
 
@@ -1034,8 +1152,8 @@ def page_about():
 {cta_card("Let's talk about the support you need", "Call us, send a WhatsApp message or fill in the quote form. We'll take it from there together.", "greeting", "A support worker brings a cup to a smiling young man in a wheelchair at home")}
   </main>
 """
-    return (head("About Care United Group | Registered NDIS Provider in Auburn, Sydney",
-                 "Care United Group is a registered NDIS provider in Auburn, NSW. We assess each person's needs, build a tailored support plan and adapt it as needs change.", path="about")
+    return (head("About Care United Group | NDIS Provider in Auburn, NSW",
+                 "About Care United Group, a registered NDIS provider in Auburn, NSW. We assess each person's needs, build a tailored support plan and adapt it as needs change.", path="about")
             + header("about.html") + body + footer())
 
 
@@ -1047,7 +1165,7 @@ def page_contact():
         <div>
           <p class="crumbs"><a href="index.html">Home</a> <span aria-hidden="true">/</span> Contact</p>
           <h1 id="page-title" class="hero-in">Contact us or request a quote</h1>
-          <p class="lead hero-in d1">Call, send a message or fill in the form below. Tell us what you need, and we'll get back to you to talk it through.</p>
+          <p class="lead hero-in d1">Call, send a WhatsApp or SMS message, or fill in the form below. Tell us what you need, and we'll get back to you to talk it through.</p>
           <div class="cta-row hero-in d2">
             <a class="btn btn--primary" href="#quote-form">Go to the quote form {icon("arrow-down")}</a>
             {or_call()}
@@ -1096,8 +1214,8 @@ def page_contact():
     </section>
   </main>
 """
-    return (head("Request a Quote | NDIS Home Care Auburn & Sydney | Care United Group",
-                 "Contact Care United Group, a registered NDIS provider in Auburn. Call 0440 127 111, message us on WhatsApp or send a quote request online.", path="contact")
+    return (head("NDIS Quote Request and Contact Auburn | Care United Group",
+                 "Request an NDIS quote from Care United Group in Auburn. Call 0440 127 111, WhatsApp or SMS us, or send your enquiry for disability support across Sydney.", path="contact")
             + header("contact.html") + body + footer())
 
 

@@ -3,7 +3,7 @@
 Search the HTML for `TODO` to find each spot. Rebuild with `python3 _build/build.py` after editing.
 
 ## Must do before launch
-1. **Formspree ID**: replace `YOUR_FORM_ID` (`FORM_ACTION` in `_build/build.py`). Create the form at formspree.io with cug.ndis@gmail.com as the recipient. Until then both quote forms show the thank-you message but send nothing.
+1. **Done 19 Dec 2026: quote forms send via WhatsApp and SMS.** Both forms open `wa.me/61440127111` with a pre-filled enquiry, with an SMS fallback to `+61440127111`. The Formspree placeholder has been removed.
 2. **Done 24 Nov 2026: noindex removed**, robots.txt allows crawling and lists the sitemap.
 3. **Done 24 Nov 2026: live on https://www.cugndis.com.au/** (GoDaddy DNS: 4 A records to GitHub Pages, www CNAME to welcometothenextlevel.github.io; the bare domain redirects to www). Canonical, og:url, absolute og:image and schema url/image/logo use `SITE` in build.py. Still to do:
    - tick **Enforce HTTPS** in GitHub Pages settings once the certificate is issued

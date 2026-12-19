@@ -128,16 +128,76 @@
     setMode();
   });
 
-  /* ---------- Quote forms ---------- */
+  /* ---------- Quote forms: WhatsApp primary, SMS fallback ---------- */
   var SERVICE_PARAM = { health: "Health assistance", home: "Home care", daily: "Support with daily personal activities", community: "Community participation", transport: "Transport in our wheelchair-accessible van" };
+  var WA_NUMBER = "61440127111";
+  var SMS_NUMBER = "+61440127111";
+
+  function fieldValue(form, name) {
+    var el = form.elements[name];
+    if (!el) return "";
+    if (el.length && !el.tagName) {
+      var checked = form.querySelector('[name="' + name + '"]:checked');
+      return checked ? checked.value.trim() : "";
+    }
+    return (el.value || "").trim();
+  }
+
+  function selectedServices(form) {
+    return Array.prototype.map.call(form.querySelectorAll('input[name="services"]:checked'), function (box) {
+      return box.value;
+    });
+  }
+
+  function enquiryMessage(form) {
+    var lines = ["NDIS enquiry from the Care United Group website", ""];
+    function add(label, value) {
+      if (value) lines.push(label + ": " + value);
+    }
+    add("Name", fieldValue(form, "name"));
+    add("Phone", fieldValue(form, "phone"));
+    add("Email", fieldValue(form, "email"));
+    add("Suburb", fieldValue(form, "suburb"));
+    add("I am a", fieldValue(form, "enquirer"));
+    add("Services", selectedServices(form).join("; "));
+    add("Plan management", fieldValue(form, "plan_management"));
+    add("Preferred contact", fieldValue(form, "contact_method"));
+    add("Message", fieldValue(form, "message"));
+    return lines.join("\n");
+  }
+
+  function whatsappUrl(text) {
+    return "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(text);
+  }
+
+  function smsUrl(text) {
+    var body = encodeURIComponent(text);
+    var iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    return iOS ? "sms:" + SMS_NUMBER + "&body=" + body : "sms:" + SMS_NUMBER + "?body=" + body;
+  }
+
+  function openWhatsApp(url) {
+    var popup = window.open(url, "_blank");
+    if (popup) {
+      try { popup.opener = null; } catch (err) { /* ignore */ }
+      return true;
+    }
+    return false;
+  }
 
   document.querySelectorAll("form[data-quote-form]").forEach(function (form) {
     var summary = form.querySelector(".form-summary");
     var summaryList = summary ? summary.querySelector("ul") : null;
-    var submitBtn = form.querySelector("[type=submit]");
+    var smsBtn = form.querySelector("[data-sms-submit]");
     var card = form.closest(".form-card");
     var success = card ? card.querySelector(".form-success") : null;
     var sendError = form.querySelector(".form-error-send");
+    var fallbackWa = success ? success.querySelector("[data-fallback-wa]") : null;
+    var fallbackSms = success ? success.querySelector("[data-fallback-sms]") : null;
+    var successTitle = success ? success.querySelector("[data-success-title]") : null;
+    var successCopy = success ? success.querySelector("[data-success-copy]") : null;
+    var editBtn = success ? success.querySelector("[data-edit-enquiry]") : null;
 
     /* Pre-tick a service from ?service=health etc. */
     var wanted = new URLSearchParams(window.location.search).get("service");
@@ -188,6 +248,41 @@
       if (summary) summary.classList.remove("is-visible");
     }
 
+    function showErrors(errors) {
+      errors.forEach(function (x) { setError(x[0], x[1]); });
+      if (summary && summaryList) {
+        summaryList.innerHTML = "";
+        errors.forEach(function (x) {
+          var li = document.createElement("li");
+          var a = document.createElement("a");
+          var id = form.id + "-" + x[0];
+          a.href = "#" + id;
+          a.textContent = x[1];
+          a.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            var el = document.getElementById(id);
+            if (el) el.focus();
+          });
+          li.appendChild(a);
+          summaryList.appendChild(li);
+        });
+        summary.classList.add("is-visible");
+        summary.focus();
+      }
+    }
+
+    function validate() {
+      form.dataset.tried = "1";
+      clearAll();
+      if (sendError) sendError.classList.remove("is-visible");
+      var errors = checks();
+      if (errors.length) {
+        showErrors(errors);
+        return false;
+      }
+      return true;
+    }
+
     /* Re-check a field once the person has fixed it */
     form.addEventListener("change", function (e) {
       if (!form.dataset.tried) return;
@@ -197,71 +292,67 @@
       setError(key, found ? found[1] : "");
     });
 
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      form.dataset.tried = "1";
-      clearAll();
-      if (sendError) sendError.classList.remove("is-visible");
-
-      var errors = checks();
-      if (errors.length) {
-        errors.forEach(function (x) { setError(x[0], x[1]); });
-        if (summary && summaryList) {
-          summaryList.innerHTML = "";
-          errors.forEach(function (x) {
-            var li = document.createElement("li");
-            var a = document.createElement("a");
-            var id = form.id + "-" + x[0];
-            a.href = "#" + id;
-            a.textContent = x[1];
-            a.addEventListener("click", function (ev) {
-              ev.preventDefault();
-              var el = document.getElementById(id);
-              if (el) el.focus();
-            });
-            li.appendChild(a);
-            summaryList.appendChild(li);
-          });
-          summary.classList.add("is-visible");
-          summary.focus();
-        }
-        return;
-      }
+    function launch(channel) {
+      if (!validate()) return;
 
       /* Honeypot: bots fill hidden fields. Pretend it worked. */
-      if (form.elements._gotcha && form.elements._gotcha.value) { showSuccess(); return; }
-
-      var action = form.getAttribute("action") || "";
-      /* TODO: until the Formspree ID is replaced, the form runs in preview mode
-         and shows the thank-you message without sending anything. */
-      if (action.indexOf("YOUR_FORM_ID") !== -1) {
-        if (window.console) console.info("Quote form is in preview mode: replace YOUR_FORM_ID with the real Formspree form ID.");
-        showSuccess();
+      if (form.elements._gotcha && form.elements._gotcha.value) {
+        showSuccess(channel, "", "", false);
         return;
       }
 
-      submitBtn.disabled = true;
-      var label = submitBtn.querySelector("span");
-      var original = label ? label.textContent : "";
-      if (label) label.textContent = "Sending…";
+      var text = enquiryMessage(form);
+      var wa = whatsappUrl(text);
+      var sms = smsUrl(text);
+      var blocked = false;
 
-      fetch(action, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } })
-        .then(function (res) {
-          if (!res.ok) throw new Error("Bad response " + res.status);
-          showSuccess();
-        })
-        .catch(function () {
-          if (sendError) { sendError.classList.add("is-visible"); sendError.focus(); }
-        })
-        .finally(function () {
-          submitBtn.disabled = false;
-          if (label) label.textContent = original;
-        });
+      if (channel === "sms") {
+        window.location.href = sms;
+      } else {
+        blocked = !openWhatsApp(wa);
+      }
+      showSuccess(channel, wa, sms, blocked);
+    }
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      launch("whatsapp");
     });
 
-    function showSuccess() {
-      form.reset();
+    if (smsBtn) {
+      smsBtn.addEventListener("click", function () {
+        launch("sms");
+      });
+    }
+
+    if (editBtn) {
+      editBtn.addEventListener("click", function () {
+        if (!success) return;
+        success.classList.remove("is-visible");
+        form.hidden = false;
+        var intro = card.querySelector(".form-head");
+        if (intro) intro.hidden = false;
+        var first = form.querySelector("input[name=name]");
+        if (first) first.focus();
+      });
+    }
+
+    function showSuccess(channel, wa, sms, blocked) {
       if (!success) return;
+      if (fallbackWa && wa) fallbackWa.href = wa;
+      if (fallbackSms && sms) fallbackSms.href = sms;
+      if (successTitle) {
+        successTitle.textContent = channel === "sms" ? "Your messages app should now be open" : (blocked ? "Please open WhatsApp to send your enquiry" : "WhatsApp should now be open");
+      }
+      if (successCopy) {
+        if (channel === "sms") {
+          successCopy.textContent = "Tap send in your messages app to deliver your enquiry. If nothing opened, use the fallback links below.";
+        } else if (blocked) {
+          successCopy.textContent = "A popup blocker may have stopped WhatsApp from opening. Use the WhatsApp link below, or send the same enquiry by SMS.";
+        } else {
+          successCopy.textContent = "Tap send in WhatsApp to deliver your enquiry. If nothing opened, use the fallback links below.";
+        }
+      }
       form.hidden = true;
       var intro = card.querySelector(".form-head");
       if (intro) intro.hidden = true;

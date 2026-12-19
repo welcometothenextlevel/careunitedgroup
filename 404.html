@@ -30,108 +30,127 @@
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "LocalBusiness",
-  "name": "Care United Group Pty Ltd",
-  "alternateName": "Care United Group",
-  "description": "Registered NDIS provider in Auburn, NSW. Health assistance, home care, support with daily personal activities, community participation and transport in a wheelchair-accessible van, across Sydney.",
-  "taxID": "ABN 44 650 599 787",
-  "telephone": "+61440127111",
-  "email": "cug.ndis@gmail.com",
-  "address": {
-    "@type": "PostalAddress",
-    "addressLocality": "Auburn",
-    "addressRegion": "NSW",
-    "addressCountry": "AU"
-  },
-  "areaServed": {
-    "@type": "City",
-    "name": "Sydney"
-  },
-  "contactPoint": [
+  "@graph": [
     {
-      "@type": "ContactPoint",
+      "@type": "LocalBusiness",
+      "@id": "https://www.cugndis.com.au/#business",
+      "name": "Care United Group Pty Ltd",
+      "alternateName": "Care United Group",
+      "description": "Registered NDIS provider in Auburn, NSW. Health assistance, home care, support with daily personal activities, community participation and transport in a wheelchair-accessible van, across Sydney.",
+      "taxID": "44 650 599 787",
       "telephone": "+61440127111",
-      "contactType": "customer service",
-      "areaServed": "AU",
-      "availableLanguage": "English"
-    },
-    {
-      "@type": "ContactPoint",
-      "telephone": "+61411394111",
-      "contactType": "customer service",
-      "areaServed": "AU",
-      "availableLanguage": "English"
-    }
-  ],
-  "openingHoursSpecification": [
-    {
-      "@type": "OpeningHoursSpecification",
-      "dayOfWeek": [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday"
+      "email": "cug.ndis@gmail.com",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Auburn",
+        "addressRegion": "NSW",
+        "postalCode": "2144",
+        "addressCountry": "AU"
+      },
+      "areaServed": {
+        "@type": "City",
+        "name": "Sydney"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+61440127111",
+          "contactType": "customer service",
+          "areaServed": "AU",
+          "availableLanguage": "English"
+        },
+        {
+          "@type": "ContactPoint",
+          "telephone": "+61411394111",
+          "contactType": "customer service",
+          "areaServed": "AU",
+          "availableLanguage": "English"
+        }
       ],
-      "opens": "09:00",
-      "closes": "19:00"
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday"
+          ],
+          "opens": "09:00",
+          "closes": "19:00"
+        },
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": "Saturday",
+          "opens": "09:00",
+          "closes": "17:00"
+        }
+      ],
+      "hasCredential": {
+        "@type": "EducationalOccupationalCredential",
+        "name": "Registered NDIS provider",
+        "recognizedBy": {
+          "@type": "GovernmentOrganization",
+          "name": "NDIS Quality and Safeguards Commission"
+        },
+        "url": "https://www.ndiscommission.gov.au/provider-registration/care-united-group-pty-ltd"
+      },
+      "makesOffer": [
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Health assistance"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Home care"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Support with daily personal activities"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Community participation"
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Transport in our wheelchair-accessible van"
+          }
+        }
+      ],
+      "sameAs": [
+        "https://www.ndiscommission.gov.au/provider-registration/care-united-group-pty-ltd"
+      ],
+      "url": "https://www.cugndis.com.au/",
+      "image": "https://www.cugndis.com.au/images/og-image.jpg",
+      "logo": "https://www.cugndis.com.au/images/logo-badge-320.webp"
     },
     {
-      "@type": "OpeningHoursSpecification",
-      "dayOfWeek": "Saturday",
-      "opens": "09:00",
-      "closes": "17:00"
+      "@type": "WebSite",
+      "@id": "https://www.cugndis.com.au/#website",
+      "url": "https://www.cugndis.com.au/",
+      "name": "Care United Group Pty Ltd",
+      "inLanguage": "en-AU",
+      "publisher": {
+        "@id": "https://www.cugndis.com.au/#business"
+      }
     }
-  ],
-  "hasCredential": {
-    "@type": "EducationalOccupationalCredential",
-    "name": "Registered NDIS provider",
-    "recognizedBy": {
-      "@type": "GovernmentOrganization",
-      "name": "NDIS Quality and Safeguards Commission"
-    },
-    "url": "https://www.ndiscommission.gov.au/provider-registration/care-united-group-pty-ltd"
-  },
-  "makesOffer": [
-    {
-      "@type": "Offer",
-      "itemOffered": {
-        "@type": "Service",
-        "name": "Health assistance"
-      }
-    },
-    {
-      "@type": "Offer",
-      "itemOffered": {
-        "@type": "Service",
-        "name": "Home care"
-      }
-    },
-    {
-      "@type": "Offer",
-      "itemOffered": {
-        "@type": "Service",
-        "name": "Support with daily personal activities"
-      }
-    },
-    {
-      "@type": "Offer",
-      "itemOffered": {
-        "@type": "Service",
-        "name": "Community participation"
-      }
-    },
-    {
-      "@type": "Offer",
-      "itemOffered": {
-        "@type": "Service",
-        "name": "Transport in our wheelchair-accessible van"
-      }
-    }
-  ],
-  "url": "https://www.cugndis.com.au/",
-  "image": "https://www.cugndis.com.au/images/og-image.jpg",
-  "logo": "https://www.cugndis.com.au/images/logo-badge-320.webp"
+  ]
 }
   </script>
 </head>
